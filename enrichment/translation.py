@@ -8,6 +8,19 @@ import pandas as pd
 from enrichment.composition_care import build_language_composition
 
 
+def _cap_first(text):
+    """Only the first letter becomes capital; the rest stays as it is."""
+    text = str(text).strip()
+    return text[:1].upper() + text[1:] if text else text
+
+
+def _clean_text(value, fallback):
+    """Return a usable string; fall back to product_name when the cell is blank/NaN/non-string."""
+    if not isinstance(value, str) or not value.strip():
+        return str(fallback)
+    return value
+
+
 def format_product_translations(product_name, translation_row, composition_ctx=None):
     """Builds multilingual product description with material info."""
     formatted = []
@@ -18,7 +31,8 @@ def format_product_translations(product_name, translation_row, composition_ctx=N
         'UA': " Імпортер приймає претензії. Термін придатності – необмежений, якщо продукт використовується за призначенням (якщо на упаковці або продукті не вказано термін придатності). Умови зберігання – Зберігати в сухому місці при кімнатній температурі.",
     }
 
-    en_text = translation_row.get('EN', product_name)
+    en_text = _clean_text(translation_row.get('EN', product_name), product_name)
+    en_text = _cap_first(en_text)
     formatted.append(f"|EN| {en_text}")
 
     combined_lang = {
@@ -43,6 +57,9 @@ def format_product_translations(product_name, translation_row, composition_ctx=N
             text = combined_lang[lang]
         else:
             text = translation_row.get(lang, product_name)
+
+        text = _clean_text(text, product_name)
+        text = _cap_first(text)
 
         if components_data and lang in ['AL', 'MK']:
             comp_text = build_language_composition(
